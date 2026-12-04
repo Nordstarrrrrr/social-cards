@@ -26,12 +26,14 @@
         </label>
         <button type="submit">Войти</button>
       </form>
+      <p><a href="/register">Зарегистрироваться</a></p>
     {% else %}
       <h1>Мои карты</h1>
+      <p><a href="/benefits">Категории и льготы</a></p>
       <p><a href="/applications">Мои заявления</a></p>
       {% for card in cards %}
         <article>
-          <h2>Карта № {{ card.card_number }}</h2>
+          <h2><a href="/cards/{{ card.id }}">Карта № {{ card.card_number }}</a></h2>
           <p>Статус: {{ "Действующая" if card.status == "active" else card.status }}</p>
           <p>Действует до {{ card.valid_until }}</p>
           <p>Заявление № {{ card.application_id }}</p>

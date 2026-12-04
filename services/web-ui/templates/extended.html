@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} — Социальные карты</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 16px system-ui, sans-serif; background: #f4f6fa; color: #17243b; margin: 0; }
+    main { max-width: 880px; margin: 2rem auto; padding: 1.5rem; background: white; }
+    nav, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    article, details { border-top: 1px solid #dce2ea; padding: .8rem 0; }
+    a { color: #174b93; }
+    label { display: block; margin: .65rem 0; }
+    label input, label select { display: block; width: min(100%, 30rem); margin-top: .2rem; }
+    input, select, button { padding: .45rem; font: inherit; }
+    button { background: #174b93; color: white; border: 1px solid #174b93; border-radius: .25rem; }
+    [role="alert"] { color: #a32020; }
+    [role="status"] { color: #14633f; }
+  </style>
+</head>
+<body>
+<main>
+  {% set card_statuses = {"active": "Действующая", "blocked": "Заблокирована", "expired": "Истекла", "replaced": "Заменена"} %}
+  {% macro category_select(categories) %}
+    <label>Категория <select name="category_id" required>
+      {% for item in categories %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}
+    </select></label>
+  {% endmacro %}
+  {% macro catalog_fields(item=None, benefit=False) %}
+    <label>Название <input name="name" value="{{ item.name if item else '' }}" required></label>
+    <label>Описание <input name="description" value="{{ item.description or '' if item else '' }}"></label>
+    {% if benefit %}<label>Вид <select name="benefit_type">
+      {% for value, name in {"transport": "Транспорт", "discount": "Скидка", "payment": "Выплата"}.items() %}
+        <option value="{{ value }}"{% if item and item.type == value %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select></label>{% endif %}
+    {% if item %}<label>Состояние <select name="is_active">
+      <option value="true"{% if item.is_active %} selected{% endif %}>Активно</option>
+      <option value="false"{% if not item.is_active %} selected{% endif %}>Отключено</option>
+    </select></label>{% endif %}
+  {% endmacro %}
+  <nav aria-label="Навигация">
+    {% if view in ("register", "registered", "error") %}
+      <a href="/">Вход</a>
+    {% elif role in ("employee", "admin") or view == "cards" %}
+      <a href="/staff/applications">Очередь заявлений</a>
+      <a href="/staff/cards">Карты граждан</a>
+      <a href="/staff/catalog">Справочники</a>
+      {% if role == "admin" %}<a href="/admin/users">Пользователи</a>{% endif %}
+    {% else %}
+      <a href="/cards">Мои карты</a>
+      <a href="/applications">Мои заявления</a>
+    {% endif %}
+    {% if view not in ("register", "registered", "error") %}
+      <a href="/benefits">Льготы</a>
+      <form method="post" action="/logout"><button type="submit">Выйти</button></form>
+    {% endif %}
+  </nav>
+
+  <h1>{{ title }}</h1>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+
+  {% if view == "register" %}
+    <form method="post" action="/register">
+      <label>Электронная почта <input type="email" name="email" autocomplete="username" required></label>
+      <label>Телефон <input type="tel" name="phone" autocomplete="tel" required></label>
+      <label>Пароль (от 8 символов) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Фамилия <input name="last_name" autocomplete="family-name" required></label>
+      <label>Имя <input name="first_name" autocomplete="given-name" required></label>
+      <label>Отчество <input name="middle_name" autocomplete="additional-name"></label>
+      <label>Дата рождения <input type="date" name="birth_date" required></label>
+      <label>СНИЛС (11 цифр) <input name="snils" inputmode="numeric" pattern="[0-9]{11}" required></label>
+      <label>Адрес <input name="address" autocomplete="street-address" required></label>
+      <button type="submit">Зарегистрироваться</button>
+    </form>
+  {% elif view == "registered" %}
+    <p>Теперь можно <a href="/">войти в систему</a>.</p>
+  {% elif view == "benefits" %}
+    <form method="get" action="/benefits">
+      {{ category_select(categories) }}
+      <button type="submit">Показать льготы</button>
+    </form>
+    {% if selected %}
+      <h2>{{ selected.category.name }}</h2>
+      {% for item in selected.benefits %}
+        <article><strong>{{ item.name }}</strong>
+          <p>Действует с {{ item.valid_from }}{% if item.valid_to %} по {{ item.valid_to }}{% endif %}.</p>
+          {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+        </article>
+      {% else %}<p>Для категории нет активных льгот.</p>{% endfor %}
+      <h3>Условия предоставления</h3>
+      <ul>{% for rule in selected.rules %}
+        <li>{{ rule.description or "Условие" }}
+          {% if rule.required_doc_type %} · Документ {{ rule.required_doc_type }}{% endif %}
+          {% if rule.min_age is not none %} · Возраст от {{ rule.min_age }}{% endif %}
+          {% if rule.max_age is not none %} · Возраст до {{ rule.max_age }}{% endif %}
+        </li>
+      {% else %}<li>Правила не заданы.</li>{% endfor %}</ul>
+    {% endif %}
+  {% elif view == "catalog" %}
+    {% if saved %}<p role="status">Изменения сохранены.</p>{% endif %}
+    <h2>Категории</h2>
+    <details><summary>Добавить категорию</summary><form method="post" action="/staff/catalog/categories">
+      {{ catalog_fields() }}<button type="submit">Добавить</button>
+    </form></details>
+    {% for item in categories %}
+      <details><summary>{{ item.name }}{% if not item.is_active %} (отключена){% endif %}</summary>
+        <form method="post" action="/staff/catalog/categories">
+          <input type="hidden" name="category_id" value="{{ item.id }}">
+          {{ catalog_fields(item) }}<button type="submit">Сохранить</button>
+        </form>
+      </details>
+    {% endfor %}
+    {% if role == "admin" %}
+      <h2>Льготы</h2>
+      <details><summary>Добавить льготу</summary><form method="post" action="/staff/catalog/benefits">
+        {{ catalog_fields(benefit=true) }}<button type="submit">Добавить</button>
+      </form></details>
+      {% for item in benefits %}
+        <details><summary>{{ item.name }}{% if not item.is_active %} (отключена){% endif %}</summary>
+          <form method="post" action="/staff/catalog/benefits">
+            <input type="hidden" name="benefit_id" value="{{ item.id }}">
+            {{ catalog_fields(item, true) }}<button type="submit">Сохранить</button>
+          </form>
+        </details>
+      {% endfor %}
+      <details><summary>Привязать льготу к категории</summary><form method="post" action="/staff/catalog/link">
+        {{ category_select(categories) }}
+        <label>Льгота <select name="benefit_id" required>{% for item in benefits %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select></label>
+        <label>Начало действия <input type="date" name="valid_from" required></label>
+        <label>Окончание действия <input type="date" name="valid_to"></label>
+        <button type="submit">Привязать</button>
+      </form></details>
+      <details><summary>Добавить правило категории</summary><form method="post" action="/staff/catalog/rules">
+        {{ category_select(categories) }}
+        <label>Код документа <input name="required_doc_type" placeholder="pension_certificate"></label>
+        <label>Минимальный возраст <input name="min_age" type="number" min="0"></label>
+        <label>Максимальный возраст <input name="max_age" type="number" min="0"></label>
+        <label>Описание <input name="description"></label>
+        <button type="submit">Добавить правило</button>
+      </form></details>
+    {% endif %}
+  {% elif view == "details" %}
+    {% if decision_saved %}<p role="status">Решение сохранено.</p>{% endif %}
+    <p>Статус: {{ statuses.get(application.status, application.status) }}</p>
+    <p>Вид заявления: {{ {"issue":"Выпуск", "renew":"Продление", "reissue":"Перевыпуск"}.get(application.type, application.type) }}</p>
+    {% if application.decision_comment %}<p>Комментарий к решению: {{ application.decision_comment }}</p>{% endif %}
+    <h2>Документы</h2>
+    <ul>{% for document in application.documents %}
+      <li>{{ document.doc_type }} ·
+        {% if document.file_ref.startswith("ui-upload:") %}
+          <a href="/applications/{{ application.id }}/documents/{{ loop.index0 }}">Скачать документ</a>
+        {% else %}{{ document.file_ref }}{% endif %}
+      </li>
+    {% else %}<li>Документов нет.</li>{% endfor %}</ul>
+    <h2>История статусов</h2>
+    <ol>{% for item in application.history %}<li>{{ item.changed_at }} · {{ statuses.get(item.status, item.status) }}</li>{% endfor %}</ol>
+    {% if role in ("employee", "admin") %}
+      <h2>Результаты проверки права на льготы</h2>
+      {% if verification %}
+        <p>Итог: {{ {"pending":"Ожидает", "passed":"Пройдена", "failed":"Не пройдена"}.get(verification.status, verification.status) }}</p>
+        <ul>{% for item in verification.results %}<li>{{ item.details or item.check_type }} · {{ "Пройдена" if item.passed else "Не пройдена" }}</li>{% endfor %}</ul>
+        <details><summary>Демонстрация межведомственного запроса</summary>
+          <p>Учебная заглушка записывает имитацию ответа.</p>
+          <form method="post" action="/staff/applications/{{ application.id }}/external-check">
+            <label>Название системы <input name="system_name" value="ПФР (учебная заглушка)" maxlength="120" required></label>
+            <button type="submit">Выполнить демонстрационный запрос</button>
+          </form>
+          <ul>{% for item in verification.external_requests %}
+            <li>{{ item.system_name }} · {{ "Подтверждён" if item.response_status == "confirmed" else item.response_status }} · {{ item.response_at or item.sent_at }}</li>
+          {% endfor %}</ul>
+        </details>
+      {% else %}<p>Результат проверки ещё недоступен.</p>{% endif %}
+      {% if application.status == "on_review" %}
+        <h2>Решение сотрудника</h2>
+        <form method="post" action="/staff/applications/{{ application.id }}/approve">
+          <label>Комментарий <input name="comment" value="Документы проверены" maxlength="500" required></label>
+          <button type="submit">Одобрить</button>
+        </form>
+        <form method="post" action="/staff/applications/{{ application.id }}/reject">
+          <label>Причина отклонения <input name="comment" maxlength="500" required></label>
+          <button type="submit">Отклонить</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  {% elif view == "cards" %}
+    <form method="get" action="/staff/cards">
+      <label>ID гражданина <input type="number" min="1" name="citizen_id" value="{{ citizen_id or '' }}"></label>
+      <button type="submit">Показать карты</button>
+    </form>
+    {% for card in cards %}
+      <article><a href="/cards/{{ card.id }}">Карта № {{ card.card_number }}</a>
+        <p>Гражданин № {{ card.citizen_id }} · {{ card_statuses.get(card.status, card.status) }}</p></article>
+    {% else %}<p>Карты не найдены.</p>{% endfor %}
+  {% elif view == "card" %}
+    {% if changed %}<p role="status">Статус карты обновлён.</p>{% endif %}
+    <p>Статус: {{ card_statuses.get(card.status, card.status) }}</p>
+    <p>Действует до {{ card.valid_until }}</p>
+    {% if card.application_id %}<p><a href="/applications/{{ card.application_id }}">Заявление № {{ card.application_id }}</a></p>{% endif %}
+    {% if card.benefit_ids %}<p>Идентификаторы льгот: {{ card.benefit_ids|join(", ") }}</p>{% endif %}
+    {% if card.status == "active" or (card.status == "blocked" and role in ("employee", "admin")) %}
+      <form method="post" action="/cards/{{ card.id }}/{{ 'block' if card.status == 'active' else 'unblock' }}">
+        <label>Причина <input name="reason" maxlength="300" required></label>
+        <button type="submit">{{ "Заблокировать" if card.status == "active" else "Разблокировать" }}</button>
+      </form>
+    {% endif %}
+    <h2>История карты</h2>
+    <ul>{% for item in card.history %}
+      <li>{{ item.changed_at }} · {{ card_statuses.get(item.status, item.status) }}{% if item.reason %} · {{ item.reason }}{% endif %}</li>
+    {% endfor %}</ul>
+  {% endif %}
+</main>
+</body>
+</html>
+

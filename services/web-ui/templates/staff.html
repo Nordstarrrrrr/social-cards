@@ -26,6 +26,8 @@
       <h1>Заявления на рассмотрении</h1>
       <form method="post" action="/logout"><button type="submit">Выйти</button></form>
     </header>
+    <nav><p><a href="/benefits">Льготы</a> · <a href="/staff/catalog">Справочники</a> · <a href="/staff/cards">Карты граждан</a></p></nav>
+    <p><a href="/staff/applications">На рассмотрении</a> · <a href="/staff/applications?show_all=true">Все заявления</a></p>
     {% if page_error %}
       <p role="alert">{{ page_error }}</p>
     {% else %}
@@ -33,22 +35,25 @@
       {% if form_error %}<p role="alert">{{ form_error }}</p>{% endif %}
       {% for application in applications %}
         <article>
-          <h2>Заявление № {{ application.id }}</h2>
+          <h2><a href="/applications/{{ application.id }}">Заявление № {{ application.id }}</a></h2>
+          <p>Статус: {{ statuses.get(application.status, application.status) }}</p>
           <p>Гражданин № {{ application.citizen_id }}</p>
           <p>Категория № {{ application.category_id }}</p>
           <p>Тип: {{ {"issue": "Выпуск", "renew": "Продление", "reissue": "Перевыпуск"}.get(application.type, application.type) }}</p>
           {% if application.documents %}
             <p>Документы</p>
             <ul>
-              {% for document in application.documents %}<li>{{ document.file_ref }} ({{ document.doc_type }})</li>{% endfor %}
+              {% for document in application.documents %}<li>{{ document.doc_type }}</li>{% endfor %}
             </ul>
           {% endif %}
+          {% if application.status == "on_review" %}
           <form method="post" action="/staff/applications/{{ application.id }}/approve">
             <label>Комментарий к решению
               <input name="comment" value="Документы проверены" maxlength="500" required>
             </label>
             <button type="submit">Одобрить заявление № {{ application.id }}</button>
           </form>
+          {% endif %}
         </article>
       {% else %}
         <p>Сейчас нет заявлений на рассмотрении.</p>

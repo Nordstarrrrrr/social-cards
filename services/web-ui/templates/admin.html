@@ -27,6 +27,7 @@
     <nav aria-label="Кабинет администратора">
       <a href="/admin/users" aria-current="page">Пользователи</a>
       <a href="/staff/applications">Очередь заявлений</a>
+      <a href="/staff/catalog">Справочники</a>
       <form method="post" action="/logout"><button type="submit">Выйти</button></form>
     </nav>
     <h1>Пользователи и роли</h1>
@@ -56,6 +57,10 @@
                       {% endfor %}
                     </select>
                     <button type="submit">Сохранить</button>
+                  </form>
+                  <form class="role-form" method="post" action="/admin/users/{{ user.id }}/status">
+                    <input type="hidden" name="status" value="{{ 'active' if user.status == 'blocked' else 'blocked' }}">
+                    <button type="submit">{{ 'Разблокировать' if user.status == 'blocked' else 'Заблокировать' }}</button>
                   </form>
                 {% endif %}
               </td>

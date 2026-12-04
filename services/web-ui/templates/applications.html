@@ -25,6 +25,7 @@
   <main>
     <nav aria-label="Личный кабинет">
       <a href="/cards">Мои карты</a>
+      <a href="/benefits">Категории и льготы</a>
       <a href="/applications" aria-current="page">Мои заявления</a>
       <form method="post" action="/logout"><button type="submit">Выйти</button></form>
     </nav>
@@ -37,17 +38,24 @@
       {% endif %}
       {% for application in applications %}
         <article>
-          <p><strong>Заявление № {{ application.id }}</strong></p>
+          <p><strong><a href="/applications/{{ application.id }}">Заявление № {{ application.id }}</a></strong></p>
           <p>Статус: {{ statuses.get(application.status, application.status) }}</p>
         </article>
       {% else %}
         <p>У вас пока нет заявлений.</p>
       {% endfor %}
 
-      <h2>Подать заявление на выпуск карты</h2>
+      <h2>Подать заявление на социальную карту</h2>
       {% if form_error %}<p role="alert">{{ form_error }}</p>{% endif %}
       {% if categories %}
-        <form method="post" action="/applications">
+        <form method="post" action="/applications" enctype="multipart/form-data">
+          <label>Тип заявления
+            <select name="kind">
+              <option value="issue">Выпуск</option>
+              <option value="renew">Продление</option>
+              <option value="reissue">Перевыпуск</option>
+            </select>
+          </label>
           <label>Категория
             <select name="category_id" required>
               <option value="">Выберите категорию</option>
@@ -57,16 +65,19 @@
             </select>
           </label>
           <label>Подтверждающий документ
-            <select name="doc_type" required>
-              <option value="">Выберите документ</option>
+            <input name="doc_type" list="known-documents" required>
+            <datalist id="known-documents">
               <option value="pension_certificate">Пенсионное удостоверение</option>
               <option value="large_family_certificate">Удостоверение многодетной семьи</option>
               <option value="student_card">Студенческий билет</option>
               <option value="veteran_certificate">Удостоверение ветерана труда</option>
-            </select>
+            </datalist>
           </label>
-          <label>Имя файла документа
-            <input name="file_ref" placeholder="scan.pdf" required>
+          <label>Загрузить документ (PDF, PNG или JPEG до 5 МБ)
+            <input name="document" type="file" accept=".pdf,.png,.jpg,.jpeg">
+          </label>
+          <label>Или имя условного учебного документа
+            <input name="file_ref" placeholder="scan.pdf">
           </label>
           <button type="submit" class="submit">Подать заявление</button>
         </form>
