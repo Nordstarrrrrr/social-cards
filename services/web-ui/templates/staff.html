@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Очередь заявлений — Социальные карты</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 16px system-ui, sans-serif; background: #f4f6fa; color: #17243b; margin: 0; }
+    main { max-width: 760px; margin: 2rem auto; padding: 1.5rem; background: white; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+    h1 { margin: 0; }
+    h2 { margin: .25rem 0 .65rem; }
+    article { border-top: 1px solid #dce2ea; padding: 1rem 0; }
+    article p { margin: .35rem 0; }
+    button, input { padding: .6rem; font: inherit; }
+    article input { display: block; width: min(100%, 28rem); margin: .3rem 0 .65rem; }
+    article button { background: #174b93; color: white; border: 1px solid #174b93; border-radius: .25rem; }
+    [role="alert"] { color: #a32020; }
+    [role="status"] { color: #14633f; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Заявления на рассмотрении</h1>
+      <form method="post" action="/logout"><button type="submit">Выйти</button></form>
+    </header>
+    {% if page_error %}
+      <p role="alert">{{ page_error }}</p>
+    {% else %}
+      {% if approved %}<p role="status">Заявление № {{ approved }} одобрено.</p>{% endif %}
+      {% if form_error %}<p role="alert">{{ form_error }}</p>{% endif %}
+      {% for application in applications %}
+        <article>
+          <h2>Заявление № {{ application.id }}</h2>
+          <p>Гражданин № {{ application.citizen_id }}</p>
+          <p>Категория № {{ application.category_id }}</p>
+          <p>Тип: {{ {"issue": "Выпуск", "renew": "Продление", "reissue": "Перевыпуск"}.get(application.type, application.type) }}</p>
+          {% if application.documents %}
+            <p>Документы</p>
+            <ul>
+              {% for document in application.documents %}<li>{{ document.file_ref }} ({{ document.doc_type }})</li>{% endfor %}
+            </ul>
+          {% endif %}
+          <form method="post" action="/staff/applications/{{ application.id }}/approve">
+            <label>Комментарий к решению
+              <input name="comment" value="Документы проверены" maxlength="500" required>
+            </label>
+            <button type="submit">Одобрить заявление № {{ application.id }}</button>
+          </form>
+        </article>
+      {% else %}
+        <p>Сейчас нет заявлений на рассмотрении.</p>
+      {% endfor %}
+    {% endif %}
+  </main>
+</body>
+</html>
+

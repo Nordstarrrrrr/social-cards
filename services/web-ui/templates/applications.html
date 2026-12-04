@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мои заявления — Социальные карты</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 16px system-ui, sans-serif; background: #f4f6fa; color: #17243b; margin: 0; }
+    main { max-width: 760px; margin: 2rem auto; padding: 1.5rem; background: white; }
+    nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+    a { color: #174b93; }
+    h1 { margin-bottom: .75rem; }
+    label { display: block; margin: .85rem 0; }
+    input, select, button { padding: .6rem; font: inherit; }
+    label input, label select { display: block; width: min(100%, 30rem); margin-top: .3rem; }
+    .submit { background: #174b93; color: white; border: 1px solid #174b93; border-radius: .25rem; }
+    article { border-top: 1px solid #dce2ea; padding: .65rem 0; }
+    article p { margin: .35rem 0; }
+    [role="alert"] { color: #a32020; }
+    [role="status"] { color: #14633f; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Личный кабинет">
+      <a href="/cards">Мои карты</a>
+      <a href="/applications" aria-current="page">Мои заявления</a>
+      <form method="post" action="/logout"><button type="submit">Выйти</button></form>
+    </nav>
+    <h1>Мои заявления</h1>
+    {% if page_error %}
+      <p role="alert">{{ page_error }}</p>
+    {% else %}
+      {% if submitted %}
+        <p role="status">Заявление № {{ submitted }} принято.</p>
+      {% endif %}
+      {% for application in applications %}
+        <article>
+          <p><strong>Заявление № {{ application.id }}</strong></p>
+          <p>Статус: {{ statuses.get(application.status, application.status) }}</p>
+        </article>
+      {% else %}
+        <p>У вас пока нет заявлений.</p>
+      {% endfor %}
+
+      <h2>Подать заявление на выпуск карты</h2>
+      {% if form_error %}<p role="alert">{{ form_error }}</p>{% endif %}
+      {% if categories %}
+        <form method="post" action="/applications">
+          <label>Категория
+            <select name="category_id" required>
+              <option value="">Выберите категорию</option>
+              {% for category in categories %}
+                <option value="{{ category.id }}">{{ category.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Подтверждающий документ
+            <select name="doc_type" required>
+              <option value="">Выберите документ</option>
+              <option value="pension_certificate">Пенсионное удостоверение</option>
+              <option value="large_family_certificate">Удостоверение многодетной семьи</option>
+              <option value="student_card">Студенческий билет</option>
+              <option value="veteran_certificate">Удостоверение ветерана труда</option>
+            </select>
+          </label>
+          <label>Имя файла документа
+            <input name="file_ref" placeholder="scan.pdf" required>
+          </label>
+          <button type="submit" class="submit">Подать заявление</button>
+        </form>
+      {% else %}
+        <p>Сейчас нет доступных категорий.</p>
+      {% endif %}
+    {% endif %}
+  </main>
+</body>
+</html>
+

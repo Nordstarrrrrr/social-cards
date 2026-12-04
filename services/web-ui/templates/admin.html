@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пользователи — Социальные карты</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 16px system-ui, sans-serif; background: #f4f6fa; color: #17243b; margin: 0; }
+    main { max-width: 930px; margin: 2rem auto; padding: 1.5rem; background: white; }
+    nav, .role-form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+    h1 { margin-bottom: 1.25rem; }
+    a { color: #174b93; }
+    .table-area { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .8rem .65rem; text-align: left; vertical-align: middle; }
+    th { background: #eff3f9; }
+    td { border-bottom: 1px solid #dce2ea; }
+    select, button { padding: .45rem; font: inherit; }
+    .role-form button { background: #174b93; color: white; border: 1px solid #174b93; border-radius: .25rem; }
+    [role="alert"] { color: #a32020; }
+    [role="status"] { color: #14633f; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Кабинет администратора">
+      <a href="/admin/users" aria-current="page">Пользователи</a>
+      <a href="/staff/applications">Очередь заявлений</a>
+      <form method="post" action="/logout"><button type="submit">Выйти</button></form>
+    </nav>
+    <h1>Пользователи и роли</h1>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% if message and not error %}<p role="status">{{ message }}</p>{% endif %}
+    {% if can_list %}
+      {% set roles = {"citizen": "Гражданин", "employee": "Сотрудник", "admin": "Администратор"} %}
+      {% set statuses = {"active": "Активен", "blocked": "Заблокирован"} %}
+      <div class="table-area">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Электронная почта</th><th>Роль</th><th>Статус</th><th>Изменить роль</th></tr>
+          </thead>
+          <tbody>
+          {% for user in users %}
+            <tr>
+              <td>{{ user.id }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ roles.get(user.role, user.role) }}</td>
+              <td>{{ statuses.get(user.status, user.status) }}</td>
+              <td>
+                {% if user.role != "admin" %}
+                  <form class="role-form" method="post" action="/admin/users/{{ user.id }}/role">
+                    <select name="role" aria-label="Роль пользователя № {{ user.id }}">
+                      {% for value, label in roles.items() if value != "admin" %}
+                        <option value="{{ value }}"{% if value == user.role %} selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit">Сохранить</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>
+
